@@ -23,6 +23,8 @@ function Icon({ name, size = 18 }) {
     eye: <><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z" /><circle cx="12" cy="12" r="3" /></>,
     eyeOff: <><path d="M3 3l18 18" /><path d="M10.6 5.1A9.7 9.7 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-3.2 4.1M6.6 6.6A16.6 16.6 0 0 0 2 12s3.5 7 10 7a9.7 9.7 0 0 0 4.4-1" /><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2" /></>,
     lock: <><rect x="4" y="11" width="16" height="10" rx="2" /><path d="M8 11V7a4 4 0 0 1 8 0v4" /></>,
+    menu: <path d="M4 6h16M4 12h16M4 18h16" />,
+    close: <path d="M6 6l12 12M18 6 6 18" />,
   };
 
   return (
@@ -136,6 +138,7 @@ export default function TaskBoard() {
   const [showForm, setShowForm] = useState(false);
   const [showCompleted, setShowCompleted] = useState(false);
   const [notice, setNotice] = useState("");
+  const [navOpen, setNavOpen] = useState(false); // small-screen sidebar
 
   // Task form
   const [title, setTitle] = useState("");
@@ -152,6 +155,22 @@ export default function TaskBoard() {
   const [currentYear, setCurrentYear] = useState("");
 
   const isAdmin = session?.role === "admin";
+
+  // Sections shown in the top navbar and in the sidebar.
+  const navItems = [
+    { id: "dashboard", label: "Task Dashboard", icon: "list" },
+    ...(isAdmin
+      ? [{ id: "restore", label: "Restore Tasks", icon: "restore" }]
+      : []),
+  ];
+  const activeSection = showCompleted ? "restore" : "dashboard";
+  const activeItem = navItems.find((item) => item.id === activeSection);
+
+  function goToSection(id) {
+    setShowCompleted(id === "restore");
+    resetForm();
+    setNavOpen(false);
+  }
 
   // Load saved data and demonstration session.
   useEffect(() => {
@@ -266,6 +285,37 @@ export default function TaskBoard() {
     };
   }, [showForm]);
 
+  // Small-screen sidebar: Escape closes it, page scroll is locked while it
+  // is open, and it resets when the screen grows past the tablet width.
+  useEffect(() => {
+    if (!navOpen) return;
+
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+
+    function handleKey(event) {
+      if (event.key === "Escape") setNavOpen(false);
+    }
+
+    window.addEventListener("keydown", handleKey);
+
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener("keydown", handleKey);
+    };
+  }, [navOpen]);
+
+  useEffect(() => {
+    const query = window.matchMedia("(min-width: 861px)");
+
+    function handleChange(event) {
+      if (event.matches) setNavOpen(false);
+    }
+
+    query.addEventListener("change", handleChange);
+    return () => query.removeEventListener("change", handleChange);
+  }, []);
+
   // Login.
   function handleLogin(event) {
     event.preventDefault();
@@ -309,6 +359,7 @@ export default function TaskBoard() {
     setRoleChoice("");
     setShowPassword(false);
     setShowCompleted(false);
+    setNavOpen(false);
     setNotice("");
     resetForm();
   }
@@ -412,7 +463,7 @@ export default function TaskBoard() {
     if (completing) {
       setNotice(
         isAdmin
-          ? `"${task.title}" moved to Completed Tasks.`
+          ? `"${task.title}" moved to Restore Tasks.`
           : `"${task.title}" completed. Only an admin can reopen it.`
       );
     } else {
@@ -706,7 +757,27 @@ export default function TaskBoard() {
   // Main dashboard.
   return (
     <main className="dashboard-shell">
-      <aside className="sidebar">
+      {/* Top navbar (small screens): shows the section being displayed */}
+      <div className="mobile-topbar">
+        <Icon name={activeItem.icon} size={20} />
+        <h2>{activeItem.label}</h2>
+        <span className={`role-badge ${isAdmin ? "admin" : "member"}`}>
+          {isAdmin ? "ADMIN" : "TEAM MEMBER"}
+        </span>
+      </div>
+
+      {navOpen && (
+        <div
+          className="sidebar-backdrop"
+          onClick={() => setNavOpen(false)}
+          aria-hidden="true"
+        />
+      )}
+
+      <aside
+        id="app-sidebar"
+        className={`sidebar ${navOpen ? "expanded" : ""}`}
+      >
         <div className="sidebar-brand">
           <div className="brand-mark">BE</div>
           <div className="sidebar-brand-text">
@@ -715,37 +786,36 @@ export default function TaskBoard() {
           </div>
         </div>
 
+        <button
+          type="button"
+          className="sidebar-toggle"
+          onClick={() => setNavOpen((current) => !current)}
+          aria-label={navOpen ? "Collapse navigation" : "Expand navigation"}
+          aria-expanded={navOpen}
+          aria-controls="app-sidebar"
+        >
+          <Icon name="menu" size={22} />
+        </button>
+
         <div className="sidebar-section-label">WORKSPACE</div>
 
         <nav className="sidebar-nav" aria-label="Workspace">
-          <button
-            className={`sidebar-link ${!showCompleted ? "active" : ""}`}
-            onClick={() => {
-              setShowCompleted(false);
-              resetForm();
-            }}
-            title="Task Dashboard"
-          >
-            <Icon name="list" />
-            <span className="link-label">Task Dashboard</span>
-          </button>
-
-          {isAdmin && (
+          {navItems.map((item) => (
             <button
-              className={`sidebar-link ${showCompleted ? "active" : ""}`}
-              onClick={() => {
-                setShowCompleted(true);
-                resetForm();
-              }}
-              title="Completed Tasks"
+              key={item.id}
+              type="button"
+              className={`sidebar-link ${activeSection === item.id ? "active" : ""}`}
+              onClick={() => goToSection(item.id)}
+              aria-current={activeSection === item.id ? "page" : undefined}
+              title={item.label}
             >
-              <Icon name="restore" />
-              <span className="link-label">Completed Tasks</span>
-              {completedCount > 0 && (
+              <Icon name={item.icon} />
+              <span className="link-label">{item.label}</span>
+              {item.id === "restore" && completedCount > 0 && (
                 <span className="sidebar-count">{completedCount}</span>
               )}
             </button>
-          )}
+          ))}
         </nav>
 
         <div className="sidebar-bottom">
@@ -760,6 +830,7 @@ export default function TaskBoard() {
           </div>
 
           <button
+            type="button"
             className="sidebar-link logout-link"
             onClick={handleLogout}
             title="Log Out"
@@ -774,7 +845,7 @@ export default function TaskBoard() {
         <header className="dashboard-header">
           <div>
             <p className="dashboard-date">{today}</p>
-            <h1>{showCompleted ? "Completed Tasks" : "Task Dashboard"}</h1>
+            <h1>{showCompleted ? "Restore Tasks" : "Task Dashboard"}</h1>
             <p className="dashboard-subtitle">
               {showCompleted
                 ? "Uncheck a task to send it back to pending for the whole team."
@@ -932,7 +1003,7 @@ export default function TaskBoard() {
                   <h2>Team Tasks</h2>
                   <p>
                     {isAdmin
-                      ? "Tick a task to complete it. Completed tasks move to the Completed Tasks page."
+                      ? "Tick a task to complete it. Completed tasks move to the Restore Tasks page."
                       : "Tick a task to complete it. Only an admin can reopen it."}
                   </p>
                 </div>

@@ -1341,78 +1341,223 @@ button:disabled {
 }
 
 /* =========================================
+   SMALL-SCREEN NAVIGATION
+   Hidden on desktop; shown by the media
+   queries below.
+========================================= */
+
+.sidebar-toggle,
+.mobile-topbar,
+.sidebar-backdrop {
+  display: none;
+}
+
+/* =========================================
    RESPONSIVE: TABLET AND PHONE
-   The sidebar becomes a sticky top bar so
-   every link (including Log Out) stays
-   reachable on small screens.
+   - Collapsed icon rail on the left:
+     BE logo, hamburger, section icons, log out
+   - Top navbar names the section on screen
+   - Hamburger expands the rail into a full
+     navbar with section names, over the page
 ========================================= */
 
 @media (max-width: 860px) {
-  .dashboard-shell {
-    flex-direction: column;
+  :root {
+    --rail-width: 64px;
+    --topbar-height: calc(56px + env(safe-area-inset-top, 0px));
   }
 
+  /* ---- Sidebar: collapsed rail ---- */
   .sidebar {
-    width: 100%;
-    height: auto;
-    min-height: 0;
-    flex-direction: row;
-    align-items: center;
-    gap: 8px;
-    padding: 10px 16px;
-    position: sticky;
+    position: fixed;
     top: 0;
-    z-index: 40;
+    bottom: 0;
+    left: 0;
+    width: var(--rail-width);
+    height: 100vh;
+    height: 100dvh;
+    min-height: 0;
+    padding: 16px 10px;
+    z-index: 60;
+    overflow-x: hidden;
+    overflow-y: auto;
+    transition: width 0.22s ease, padding 0.22s ease;
   }
 
-  .sidebar:after,
-  .sidebar-section-label,
-  .user-details {
+  .sidebar:after {
     display: none;
   }
 
   .sidebar-brand {
-    padding: 0;
-    margin-right: 6px;
+    justify-content: center;
+    padding: 0 0 12px;
   }
 
   .sidebar-brand .brand-mark {
-    width: 36px;
-    height: 36px;
-    font-size: 14px;
+    width: 40px;
+    height: 40px;
   }
 
-  .sidebar-nav {
-    flex-direction: row;
-    gap: 4px;
+  .sidebar-toggle {
+    width: 100%;
+    min-height: 42px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 18px;
+    border: 0;
+    border-radius: 9px;
+    background: transparent;
+    color: #aeb6c7;
+    position: relative;
+    z-index: 1;
+    transition: 0.2s;
+  }
+
+  .sidebar-toggle:hover {
+    background: #292e45;
+    color: white;
+  }
+
+  .sidebar-section-label,
+  .sidebar-brand-text,
+  .link-label,
+  .user-details {
+    display: none;
   }
 
   .sidebar-link {
-    width: auto;
-    min-height: 40px;
-    margin-bottom: 0;
-    padding: 0 12px;
+    justify-content: center;
+    padding: 0;
   }
 
-  .sidebar-link.active {
-    box-shadow: inset 0 -3px #9185ff;
+  .sidebar-count {
+    position: absolute;
+    top: 3px;
+    right: 3px;
+    min-width: 17px;
+    margin: 0;
+    padding: 1px 5px;
+    font-size: 9px;
   }
 
   .sidebar-bottom {
-    margin: 0 0 0 auto;
-    padding: 0;
-    border-top: 0;
-    display: flex;
-    align-items: center;
-    gap: 4px;
+    padding-top: 14px;
   }
 
   .sidebar-user {
-    padding: 0;
+    justify-content: center;
+    padding: 10px 0 12px;
   }
 
+  /* ---- Sidebar: expanded into a full navbar ---- */
+  .sidebar.expanded {
+    width: 250px;
+    padding: 16px;
+    box-shadow: 10px 0 40px rgba(21, 27, 45, 0.35);
+  }
+
+  .sidebar.expanded .sidebar-brand {
+    justify-content: flex-start;
+  }
+
+  .sidebar.expanded .sidebar-brand-text,
+  .sidebar.expanded .sidebar-section-label {
+    display: block;
+  }
+
+  .sidebar.expanded .user-details {
+    display: flex;
+  }
+
+  .sidebar.expanded .link-label {
+    display: inline;
+  }
+
+  .sidebar.expanded .sidebar-toggle,
+  .sidebar.expanded .sidebar-link {
+    justify-content: flex-start;
+    padding: 0 11px;
+  }
+
+  .sidebar.expanded .sidebar-count {
+    position: static;
+    margin-left: auto;
+    padding: 3px 6px;
+    font-size: 10px;
+  }
+
+  .sidebar.expanded .sidebar-user {
+    justify-content: flex-start;
+    padding: 10px 4px 15px;
+  }
+
+  .sidebar-backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+    background: rgba(21, 27, 45, 0.45);
+    animation: overlay-in 0.18s ease-out;
+  }
+
+  /* ---- Top navbar: current section ---- */
+  .mobile-topbar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    position: fixed;
+    top: 0;
+    right: 0;
+    left: var(--rail-width);
+    height: var(--topbar-height);
+    padding: env(safe-area-inset-top, 0px) 16px 0;
+    z-index: 40;
+    border-bottom: 1px solid var(--line);
+    background: #fff;
+    color: #273244;
+  }
+
+  .mobile-topbar svg {
+    flex-shrink: 0;
+    color: #6857df;
+  }
+
+  .mobile-topbar h2 {
+    flex: 1;
+    min-width: 0;
+    margin: 0;
+    overflow: hidden;
+    font: 800 17px Manrope;
+    letter-spacing: -0.4px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .mobile-topbar .role-badge {
+    flex-shrink: 0;
+  }
+
+  /* ---- Page content sits beside the rail, under the navbar ---- */
   .dashboard-main {
-    padding: 28px 20px 20px;
+    max-width: none;
+    margin: 0 0 0 var(--rail-width);
+    padding: calc(var(--topbar-height) + 22px) 20px 20px;
+  }
+
+  /* The top navbar already names the section and role */
+  .dashboard-header h1,
+  .dashboard-header .role-badge {
+    display: none;
+  }
+
+  .dashboard-header {
+    align-items: center;
+    margin-bottom: 22px;
+  }
+
+  .dashboard-date {
+    margin-bottom: 6px;
   }
 }
 
@@ -1421,50 +1566,46 @@ button:disabled {
 ========================================= */
 
 @media (max-width: 640px) {
-  /* Icon-only navigation */
+  :root {
+    --rail-width: 56px;
+  }
+
   .sidebar {
-    padding: 8px 12px;
+    padding: 14px 8px;
   }
 
-  .sidebar-brand-text,
-  .link-label {
-    display: none;
+  .sidebar.expanded {
+    width: min(250px, 82vw);
+    padding: 14px;
   }
 
-  .sidebar-link {
-    width: 42px;
-    padding: 0;
-    justify-content: center;
+  .sidebar-brand .brand-mark {
+    width: 38px;
+    height: 38px;
   }
 
-  .sidebar-count {
-    position: absolute;
-    top: 2px;
-    right: 0;
-    min-width: 17px;
-    padding: 1px 5px;
-    margin: 0;
-    font-size: 9px;
+  .mobile-topbar {
+    padding-right: 12px;
+    padding-left: 12px;
   }
 
   .dashboard-main {
-    padding: 22px 14px 18px;
+    padding: calc(var(--topbar-height) + 18px) 14px 18px;
   }
 
   .dashboard-header {
     align-items: stretch;
     flex-direction: column;
-    gap: 16px;
-    margin-bottom: 22px;
-  }
-
-  .dashboard-header h1 {
-    margin-top: 8px;
+    gap: 14px;
+    margin-bottom: 20px;
   }
 
   .header-actions {
     width: 100%;
-    justify-content: space-between;
+  }
+
+  .header-actions .primary-button {
+    width: 100%;
   }
 
   .summary-grid {
@@ -1495,11 +1636,7 @@ button:disabled {
     font-size: 18px;
   }
 
-  .filter-tabs {
-    gap: 18px;
-  }
-
-  /* Filters: two per row, clear button spans the row */
+  /* Filters: two per row; date and clear button span the row */
   .filter-controls {
     grid-template-columns: 1fr 1fr;
   }
@@ -1537,10 +1674,6 @@ button:disabled {
 
   .restore-button {
     width: 100%;
-  }
-
-  .deleted-task {
-    padding-left: 11px;
   }
 
   /* Modal becomes a bottom sheet */
@@ -1606,7 +1739,7 @@ button:disabled {
     grid-template-columns: 1fr;
   }
 
-  .role-badge {
-    font-size: 9px;
+  .mobile-topbar .role-badge {
+    display: none;
   }
 }
