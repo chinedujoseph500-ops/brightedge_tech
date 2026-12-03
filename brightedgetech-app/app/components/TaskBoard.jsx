@@ -1,10 +1,8 @@
-
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
 
 const TASKS_KEY = "bright-edge-tasks-v1";
-const DELETED_KEY = "bright-edge-deleted-tasks-v1";
 const SESSION_KEY = "bright-edge-demo-session";
 
 function Icon({ name, size = 18 }) {
@@ -22,6 +20,9 @@ function Icon({ name, size = 18 }) {
     back: <><path d="m15 18-6-6 6-6" /></>,
     users: <><path d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" /><circle cx="10" cy="7" r="4" /><path d="M20 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" /></>,
     shield: <><path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11Z" /><path d="m9 12 2 2 4-4" /></>,
+    eye: <><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z" /><circle cx="12" cy="12" r="3" /></>,
+    eyeOff: <><path d="M3 3l18 18" /><path d="M10.6 5.1A9.7 9.7 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-3.2 4.1M6.6 6.6A16.6 16.6 0 0 0 2 12s3.5 7 10 7a9.7 9.7 0 0 0 4.4-1" /><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2" /></>,
+    lock: <><rect x="4" y="11" width="16" height="10" rx="2" /><path d="M8 11V7a4 4 0 0 1 8 0v4" /></>,
   };
 
   return (
@@ -48,6 +49,12 @@ function localDateValue(date) {
   return `${year}-${month}-${day}`;
 }
 
+function localTimeValue(date) {
+  const hours = String(date.getHours()).padStart(2, "0");
+  const minutes = String(date.getMinutes()).padStart(2, "0");
+  return `${hours}:${minutes}`;
+}
+
 function formatDate(value) {
   if (!value) return "No due date";
 
@@ -59,6 +66,19 @@ function formatDate(value) {
     day: "numeric",
     month: "short",
     year: "numeric",
+  }).format(date);
+}
+
+function formatTime(value) {
+  if (!value) return "";
+
+  const date = new Date(`2000-01-01T${value}:00`);
+
+  if (Number.isNaN(date.getTime())) return "";
+
+  return new Intl.DateTimeFormat("en", {
+    hour: "numeric",
+    minute: "2-digit",
   }).format(date);
 }
 
@@ -75,10 +95,29 @@ function formatCreatedDate(value) {
   }).format(date);
 }
 
+// Groups a due time into a part of the day for the "Time due" filter.
+function timeBucket(value) {
+  if (!value) return "none";
+  const hour = parseInt(value.slice(0, 2), 10);
+  if (hour < 12) return "morning";
+  if (hour < 17) return "afternoon";
+  return "evening";
+}
+
+function normalizeTasks(list) {
+  if (!Array.isArray(list)) return [];
+
+  return list.map((task) => ({
+    ...task,
+    priority: task.priority || "medium",
+    dueDate: task.dueDate || "",
+    dueTime: task.dueTime || "",
+  }));
+}
+
 export default function TaskBoard() {
   // Application data
   const [tasks, setTasks] = useState([]);
-  const [deletedTasks, setDeletedTasks] = useState([]);
   const [ready, setReady] = useState(false);
 
   // Login and navigation
@@ -86,26 +125,30 @@ export default function TaskBoard() {
   const [session, setSession] = useState(null);
   const [loginName, setLoginName] = useState("");
   const [loginPassword, setLoginPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [loginError, setLoginError] = useState("");
 
   // Dashboard
-  const [filter, setFilter] = useState("all");
   const [priorityFilter, setPriorityFilter] = useState("all");
   const [dateFilter, setDateFilter] = useState("");
+  const [timeFilter, setTimeFilter] = useState("all");
   const [sortBy, setSortBy] = useState("newest");
   const [showForm, setShowForm] = useState(false);
-  const [showRestore, setShowRestore] = useState(false);
+  const [showCompleted, setShowCompleted] = useState(false);
+  const [notice, setNotice] = useState("");
 
   // Task form
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [priority, setPriority] = useState("medium");
   const [dueDate, setDueDate] = useState("");
+  const [dueTime, setDueTime] = useState("");
   const [editingId, setEditingId] = useState(null);
 
   // Date information
   const [today, setToday] = useState("");
   const [todayISO, setTodayISO] = useState("");
+  const [nowTime, setNowTime] = useState("");
   const [currentYear, setCurrentYear] = useState("");
 
   const isAdmin = session?.role === "admin";
@@ -114,25 +157,12 @@ export default function TaskBoard() {
   useEffect(() => {
     try {
       const savedTasks = localStorage.getItem(TASKS_KEY);
-      const savedDeleted = localStorage.getItem(DELETED_KEY);
-      const savedSession = localStorage.getItem(SESSION_KEY);
+      // The session lives in sessionStorage so an admin tab and a team member
+      // tab can be open side by side without overwriting each other.
+      const savedSession = sessionStorage.getItem(SESSION_KEY);
 
       if (savedTasks) {
-        const parsed = JSON.parse(savedTasks);
-        setTasks(
-          Array.isArray(parsed)
-            ? parsed.map((task) => ({
-                ...task,
-                priority: task.priority || "medium",
-                dueDate: task.dueDate || "",
-              }))
-            : []
-        );
-      }
-
-      if (savedDeleted) {
-        const parsed = JSON.parse(savedDeleted);
-        setDeletedTasks(Array.isArray(parsed) ? parsed : []);
+        setTasks(normalizeTasks(JSON.parse(savedTasks)));
       }
 
       if (savedSession) {
@@ -159,9 +189,39 @@ export default function TaskBoard() {
     );
 
     setTodayISO(localDateValue(now));
+    setNowTime(localTimeValue(now));
     setCurrentYear(String(now.getFullYear()));
     setReady(true);
   }, []);
+
+  // Keep the clock fresh so overdue tasks update during the day.
+  useEffect(() => {
+    const timer = setInterval(() => {
+      const now = new Date();
+      setTodayISO(localDateValue(now));
+      setNowTime(localTimeValue(now));
+    }, 60000);
+
+    return () => clearInterval(timer);
+  }, []);
+
+  // Keep admin and team member tabs in sync (same browser).
+  useEffect(() => {
+    if (!ready) return;
+
+    function handleStorage(event) {
+      try {
+        if (event.key === TASKS_KEY && event.newValue) {
+          setTasks(normalizeTasks(JSON.parse(event.newValue)));
+        }
+      } catch (error) {
+        console.error("Could not sync tasks:", error);
+      }
+    }
+
+    window.addEventListener("storage", handleStorage);
+    return () => window.removeEventListener("storage", handleStorage);
+  }, [ready]);
 
   // Save task data.
   useEffect(() => {
@@ -169,21 +229,42 @@ export default function TaskBoard() {
     localStorage.setItem(TASKS_KEY, JSON.stringify(tasks));
   }, [tasks, ready]);
 
-  useEffect(() => {
-    if (!ready) return;
-    localStorage.setItem(DELETED_KEY, JSON.stringify(deletedTasks));
-  }, [deletedTasks, ready]);
-
-  // Save demonstration login session.
+  // Save demonstration login session (per tab).
   useEffect(() => {
     if (!ready) return;
 
     if (session) {
-      localStorage.setItem(SESSION_KEY, JSON.stringify(session));
+      sessionStorage.setItem(SESSION_KEY, JSON.stringify(session));
     } else {
-      localStorage.removeItem(SESSION_KEY);
+      sessionStorage.removeItem(SESSION_KEY);
     }
   }, [session, ready]);
+
+  // Clear the short "task completed" message after a few seconds.
+  useEffect(() => {
+    if (!notice) return;
+    const timer = setTimeout(() => setNotice(""), 4000);
+    return () => clearTimeout(timer);
+  }, [notice]);
+
+  // Modal behaviour: lock page scroll and close with Escape.
+  useEffect(() => {
+    if (!showForm) return;
+
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+
+    function handleKey(event) {
+      if (event.key === "Escape") resetForm();
+    }
+
+    window.addEventListener("keydown", handleKey);
+
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener("keydown", handleKey);
+    };
+  }, [showForm]);
 
   // Login.
   function handleLogin(event) {
@@ -219,14 +300,16 @@ export default function TaskBoard() {
 
     setLoginName("");
     setLoginPassword("");
+    setShowPassword(false);
     setLoginError("");
   }
 
   function handleLogout() {
     setSession(null);
     setRoleChoice("");
-    setShowForm(false);
-    setShowRestore(false);
+    setShowPassword(false);
+    setShowCompleted(false);
+    setNotice("");
     resetForm();
   }
 
@@ -235,6 +318,7 @@ export default function TaskBoard() {
     setDescription("");
     setPriority("medium");
     setDueDate("");
+    setDueTime("");
     setEditingId(null);
     setShowForm(false);
   }
@@ -257,6 +341,7 @@ export default function TaskBoard() {
                 description: description.trim(),
                 priority,
                 dueDate,
+                dueTime,
               }
             : task
         )
@@ -273,7 +358,9 @@ export default function TaskBoard() {
         completed: false,
         priority,
         dueDate,
+        dueTime,
         createdAt: new Date().toISOString(),
+        createdBy: session?.username || "",
       };
 
       setTasks((current) => [newTask, ...current]);
@@ -288,77 +375,114 @@ export default function TaskBoard() {
     setDescription(task.description || "");
     setPriority(task.priority || "medium");
     setDueDate(task.dueDate || "");
+    setDueTime(task.dueTime || "");
     setShowForm(true);
-    setShowRestore(false);
-
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    setShowCompleted(false);
   }
 
+  // Anyone can mark a task complete (it then moves to the admin's
+  // Completed Tasks page). Only an admin can uncheck it, which returns
+  // the task to pending on both the Admin and Team Member dashboards.
   function toggleTask(id) {
+    const task = tasks.find((item) => item.id === id);
+
+    if (!task) return;
+    if (task.completed && !isAdmin) return;
+
+    const completing = !task.completed;
+
     setTasks((current) =>
-      current.map((task) =>
-        task.id === id
-          ? { ...task, completed: !task.completed }
-          : task
-      )
+      current.map((item) => {
+        if (item.id !== id) return item;
+
+        if (item.completed) {
+          const { completedBy, completedAt, ...rest } = item;
+          return { ...rest, completed: false };
+        }
+
+        return {
+          ...item,
+          completed: true,
+          completedBy: session?.username || "",
+          completedAt: new Date().toISOString(),
+        };
+      })
     );
+
+    if (completing) {
+      setNotice(
+        isAdmin
+          ? `"${task.title}" moved to Completed Tasks.`
+          : `"${task.title}" completed. Only an admin can reopen it.`
+      );
+    } else {
+      setNotice(`"${task.title}" returned to pending.`);
+    }
   }
 
-  // Completed tasks are deliberately protected from deletion.
+  // Deleting is permanent now, so ask first.
   function deleteTask(id) {
     const task = tasks.find((item) => item.id === id);
 
     if (!task || task.completed) return;
 
-    setDeletedTasks((current) => [
-      { ...task, deletedAt: new Date().toISOString() },
-      ...current,
-    ]);
+    if (
+      typeof window !== "undefined" &&
+      !window.confirm(`Delete "${task.title}"? This cannot be undone.`)
+    ) {
+      return;
+    }
 
     setTasks((current) => current.filter((item) => item.id !== id));
   }
 
-  // Only an admin can restore deleted tasks.
-  function restoreTask(id) {
-    if (!isAdmin) return;
+  function isOverdue(task) {
+    if (task.completed || !task.dueDate || !todayISO) return false;
+    if (task.dueDate < todayISO) return true;
 
-    const task = deletedTasks.find((item) => item.id === id);
-    if (!task) return;
-
-    const { deletedAt, ...restoredTask } = task;
-
-    setTasks((current) => [restoredTask, ...current]);
-    setDeletedTasks((current) =>
-      current.filter((item) => item.id !== id)
+    return (
+      task.dueDate === todayISO &&
+      Boolean(task.dueTime) &&
+      Boolean(nowTime) &&
+      task.dueTime < nowTime
     );
+  }
+
+  function clearFilters() {
+    setDateFilter("");
+    setPriorityFilter("all");
+    setTimeFilter("all");
   }
 
   const completedCount = tasks.filter((task) => task.completed).length;
   const pendingCount = tasks.length - completedCount;
-
-  const overdueCount = tasks.filter(
-    (task) =>
-      !task.completed &&
-      task.dueDate &&
-      todayISO &&
-      task.dueDate < todayISO
-  ).length;
+  const overdueCount = tasks.filter(isOverdue).length;
 
   const progress =
     tasks.length === 0
       ? 0
       : Math.round((completedCount / tasks.length) * 100);
 
+  const hasActiveFilters =
+    Boolean(dateFilter) ||
+    priorityFilter !== "all" ||
+    timeFilter !== "all";
+
+  // Completed tasks, newest completion first (Admin "Completed Tasks" page).
+  const completedTasks = useMemo(
+    () =>
+      tasks
+        .filter((task) => task.completed)
+        .sort(
+          (a, b) =>
+            new Date(b.completedAt || 0) - new Date(a.completedAt || 0)
+        ),
+    [tasks]
+  );
+
+  // The main dashboard only lists pending tasks.
   const visibleTasks = useMemo(() => {
-    let result = [...tasks];
-
-    if (filter === "pending") {
-      result = result.filter((task) => !task.completed);
-    }
-
-    if (filter === "completed") {
-      result = result.filter((task) => task.completed);
-    }
+    let result = tasks.filter((task) => !task.completed);
 
     if (priorityFilter !== "all") {
       result = result.filter(
@@ -369,6 +493,12 @@ export default function TaskBoard() {
     if (dateFilter) {
       result = result.filter(
         (task) => task.dueDate === dateFilter
+      );
+    }
+
+    if (timeFilter !== "all") {
+      result = result.filter(
+        (task) => timeBucket(task.dueTime) === timeFilter
       );
     }
 
@@ -386,7 +516,9 @@ export default function TaskBoard() {
       if (sortBy === "dueDate") {
         if (!a.dueDate) return 1;
         if (!b.dueDate) return -1;
-        return a.dueDate.localeCompare(b.dueDate);
+        return `${a.dueDate} ${a.dueTime || "23:59"}`.localeCompare(
+          `${b.dueDate} ${b.dueTime || "23:59"}`
+        );
       }
 
       if (sortBy === "priority") {
@@ -400,7 +532,7 @@ export default function TaskBoard() {
     });
 
     return result;
-  }, [tasks, filter, priorityFilter, dateFilter, sortBy]);
+  }, [tasks, priorityFilter, dateFilter, timeFilter, sortBy]);
 
   if (!ready) {
     return (
@@ -439,7 +571,7 @@ export default function TaskBoard() {
             </span>
             <span className="role-copy">
               <strong>I'm an Admin</strong>
-              <small>Manage tasks and restore deleted items</small>
+              <small>Manage tasks and reopen completed work</small>
             </span>
             <Icon name="arrow" />
           </button>
@@ -453,7 +585,7 @@ export default function TaskBoard() {
             </span>
             <span className="role-copy">
               <strong>I'm a Team Member</strong>
-              <small>Access and manage your team's tasks</small>
+              <small>Access, update and complete your team's tasks</small>
             </span>
             <Icon name="arrow" />
           </button>
@@ -486,6 +618,7 @@ export default function TaskBoard() {
               setLoginError("");
               setLoginName("");
               setLoginPassword("");
+              setShowPassword(false);
             }}
           >
             <Icon name="back" size={16} />
@@ -516,17 +649,31 @@ export default function TaskBoard() {
             />
 
             <label htmlFor="login-password">Password</label>
-            <input
-              id="login-password"
-              type="password"
-              placeholder="Enter your password"
-              value={loginPassword}
-              onChange={(event) => setLoginPassword(event.target.value)}
-              autoComplete="current-password"
-            />
+            <div className="password-field">
+              <input
+                id="login-password"
+                type={showPassword ? "text" : "password"}
+                placeholder="Enter your password"
+                value={loginPassword}
+                onChange={(event) => setLoginPassword(event.target.value)}
+                autoComplete="current-password"
+              />
+              <button
+                type="button"
+                className="password-toggle"
+                onClick={() => setShowPassword((current) => !current)}
+                aria-label={showPassword ? "Hide password" : "Show password"}
+                aria-pressed={showPassword}
+                title={showPassword ? "Hide password" : "Show password"}
+              >
+                <Icon name={showPassword ? "eyeOff" : "eye"} size={18} />
+              </button>
+            </div>
 
             {loginError && (
-              <p className="login-error">{loginError}</p>
+              <p className="login-error" role="alert">
+                {loginError}
+              </p>
             )}
 
             <button type="submit" className="primary-button login-submit">
@@ -562,7 +709,7 @@ export default function TaskBoard() {
       <aside className="sidebar">
         <div className="sidebar-brand">
           <div className="brand-mark">BE</div>
-          <div>
+          <div className="sidebar-brand-text">
             <strong>Bright Edge</strong>
             <small>Technologies</small>
           </div>
@@ -570,32 +717,36 @@ export default function TaskBoard() {
 
         <div className="sidebar-section-label">WORKSPACE</div>
 
-        <button
-          className={`sidebar-link ${!showRestore ? "active" : ""}`}
-          onClick={() => {
-            setShowRestore(false);
-            resetForm();
-          }}
-        >
-          <Icon name="list" />
-          Task Dashboard
-        </button>
-
-        {isAdmin && (
+        <nav className="sidebar-nav" aria-label="Workspace">
           <button
-            className={`sidebar-link ${showRestore ? "active" : ""}`}
+            className={`sidebar-link ${!showCompleted ? "active" : ""}`}
             onClick={() => {
-              setShowRestore(true);
+              setShowCompleted(false);
               resetForm();
             }}
+            title="Task Dashboard"
           >
-            <Icon name="restore" />
-            Restore Tasks
-            {deletedTasks.length > 0 && (
-              <span className="sidebar-count">{deletedTasks.length}</span>
-            )}
+            <Icon name="list" />
+            <span className="link-label">Task Dashboard</span>
           </button>
-        )}
+
+          {isAdmin && (
+            <button
+              className={`sidebar-link ${showCompleted ? "active" : ""}`}
+              onClick={() => {
+                setShowCompleted(true);
+                resetForm();
+              }}
+              title="Completed Tasks"
+            >
+              <Icon name="restore" />
+              <span className="link-label">Completed Tasks</span>
+              {completedCount > 0 && (
+                <span className="sidebar-count">{completedCount}</span>
+              )}
+            </button>
+          )}
+        </nav>
 
         <div className="sidebar-bottom">
           <div className="sidebar-user">
@@ -608,9 +759,13 @@ export default function TaskBoard() {
             </div>
           </div>
 
-          <button className="sidebar-link logout-link" onClick={handleLogout}>
+          <button
+            className="sidebar-link logout-link"
+            onClick={handleLogout}
+            title="Log Out"
+          >
             <Icon name="logout" />
-            Log Out
+            <span className="link-label">Log Out</span>
           </button>
         </div>
       </aside>
@@ -619,10 +774,10 @@ export default function TaskBoard() {
         <header className="dashboard-header">
           <div>
             <p className="dashboard-date">{today}</p>
-            <h1>{showRestore ? "Restore Tasks" : "Task Dashboard"}</h1>
+            <h1>{showCompleted ? "Completed Tasks" : "Task Dashboard"}</h1>
             <p className="dashboard-subtitle">
-              {showRestore
-                ? "Recover tasks that were previously deleted."
+              {showCompleted
+                ? "Uncheck a task to send it back to pending for the whole team."
                 : `Welcome back, ${session.username}. Here's your team's progress.`}
             </p>
           </div>
@@ -631,7 +786,7 @@ export default function TaskBoard() {
             <span className={`role-badge ${isAdmin ? "admin" : "member"}`}>
               {isAdmin ? "ADMIN" : "TEAM MEMBER"}
             </span>
-            {!showRestore && (
+            {!showCompleted && (
               <button
                 className="primary-button"
                 onClick={() => {
@@ -646,47 +801,81 @@ export default function TaskBoard() {
           </div>
         </header>
 
-        {showRestore ? (
+        {showCompleted ? (
           <section className="restore-section">
             <div className="section-heading">
               <div>
-                <h2>Deleted Tasks</h2>
-                <p>Only administrators can restore deleted tasks.</p>
+                <h2>Completed Tasks</h2>
+                <p>
+                  Only administrators can uncheck a task. It will reappear
+                  as pending on both the Admin and Team Member dashboards.
+                </p>
               </div>
               <span className="restore-total">
-                {deletedTasks.length} deleted
+                {completedTasks.length} completed
               </span>
             </div>
 
-            {deletedTasks.length === 0 ? (
+            {notice && (
+              <p className="member-hint" role="status">
+                {notice}
+              </p>
+            )}
+
+            {completedTasks.length === 0 ? (
               <div className="empty-state">
-                <Icon name="restore" size={32} />
-                <h3>No deleted tasks</h3>
-                <p>Tasks deleted from the dashboard will appear here.</p>
+                <Icon name="check" size={32} />
+                <h3>No completed tasks</h3>
+                <p>Tasks that are ticked as complete will appear here.</p>
               </div>
             ) : (
               <div className="task-list">
-                {deletedTasks.map((task) => (
-                  <article className="task-item deleted-task" key={task.id}>
+                {completedTasks.map((task) => (
+                  <article className="task-item" key={task.id}>
+                    <button
+                      className="task-check checked"
+                      onClick={() => toggleTask(task.id)}
+                      aria-label="Uncheck to return task to pending"
+                      aria-pressed="true"
+                      title="Uncheck to return to pending"
+                    >
+                      <Icon name="check" size={15} />
+                    </button>
+
                     <div className="task-copy">
                       <h3>{task.title}</h3>
                       {task.description && <p>{task.description}</p>}
+
                       <div className="task-meta">
-                        <span className={`priority-pill ${task.priority}`}>
+                        <span className={`priority-pill ${task.priority || "medium"}`}>
                           {task.priority || "medium"} priority
                         </span>
-                        <span>
-                          Deleted: {formatCreatedDate(task.deletedAt)}
+
+                        <span className="task-due-date">
+                          <Icon name="calendar" size={13} />
+                          {formatDate(task.dueDate)}
+                        </span>
+
+                        {task.dueTime && (
+                          <span className="task-due-date">
+                            <Icon name="clock" size={13} />
+                            {formatTime(task.dueTime)}
+                          </span>
+                        )}
+
+                        <span className="completed-label">
+                          Completed {formatCreatedDate(task.completedAt)}
+                          {task.completedBy ? ` by ${task.completedBy}` : ""}
                         </span>
                       </div>
                     </div>
 
                     <button
                       className="restore-button"
-                      onClick={() => restoreTask(task.id)}
+                      onClick={() => toggleTask(task.id)}
                     >
                       <Icon name="restore" size={16} />
-                      Restore
+                      Return to pending
                     </button>
                   </article>
                 ))}
@@ -717,7 +906,7 @@ export default function TaskBoard() {
               <article className="summary-card">
                 <span className="summary-label">Overdue</span>
                 <strong>{overdueCount}</strong>
-                <span className="summary-note">Past their due date</span>
+                <span className="summary-note">Past their due time</span>
               </article>
             </section>
 
@@ -737,93 +926,15 @@ export default function TaskBoard() {
               </div>
             </section>
 
-            {showForm && (
-              <section className="task-form-card">
-                <div className="section-heading">
-                  <div>
-                    <h2>{editingId ? "Edit Task" : "Create a New Task"}</h2>
-                    <p>
-                      {editingId
-                        ? "Update the details of this task."
-                        : "Add a task to your team's workspace."}
-                    </p>
-                  </div>
-                  <button
-                    className="close-form-button"
-                    onClick={resetForm}
-                    aria-label="Close task form"
-                  >
-                    ×
-                  </button>
-                </div>
-
-                <form onSubmit={handleTaskSubmit} className="task-form">
-                  <label htmlFor="task-title">Task title</label>
-                  <input
-                    id="task-title"
-                    type="text"
-                    placeholder="What needs to be done?"
-                    value={title}
-                    onChange={(event) => setTitle(event.target.value)}
-                    required
-                  />
-
-                  <label htmlFor="task-description">Description</label>
-                  <textarea
-                    id="task-description"
-                    placeholder="Add more details about this task..."
-                    value={description}
-                    onChange={(event) => setDescription(event.target.value)}
-                    rows={3}
-                  />
-
-                  <div className="form-fields-row">
-                    <div>
-                      <label htmlFor="task-priority">Priority</label>
-                      <select
-                        id="task-priority"
-                        value={priority}
-                        onChange={(event) => setPriority(event.target.value)}
-                      >
-                        <option value="high">High</option>
-                        <option value="medium">Medium</option>
-                        <option value="low">Low</option>
-                      </select>
-                    </div>
-
-                    <div>
-                      <label htmlFor="task-due-date">Due date</label>
-                      <input
-                        id="task-due-date"
-                        type="date"
-                        value={dueDate}
-                        onChange={(event) => setDueDate(event.target.value)}
-                      />
-                    </div>
-                  </div>
-
-                  <div className="form-actions">
-                    <button
-                      type="button"
-                      className="secondary-button"
-                      onClick={resetForm}
-                    >
-                      Cancel
-                    </button>
-                    <button type="submit" className="primary-button">
-                      <Icon name="check" size={16} />
-                      {editingId ? "Save Changes" : "Create Task"}
-                    </button>
-                  </div>
-                </form>
-              </section>
-            )}
-
             <section className="tasks-section">
               <div className="section-heading">
                 <div>
                   <h2>Team Tasks</h2>
-                  <p>View and manage your team's tasks.</p>
+                  <p>
+                    {isAdmin
+                      ? "Tick a task to complete it. Completed tasks move to the Completed Tasks page."
+                      : "Tick a task to complete it. Only an admin can reopen it."}
+                  </p>
                 </div>
                 <span className="task-total">
                   {visibleTasks.length} tasks
@@ -831,26 +942,40 @@ export default function TaskBoard() {
               </div>
 
               <div className="filter-row filter-row-expanded">
-                <div className="filter-tabs">
-                  {["all", "pending", "completed"].map((item) => (
-                    <button
-                      key={item}
-                      className={filter === item ? "active" : ""}
-                      onClick={() => setFilter(item)}
-                    >
-                      {item.charAt(0).toUpperCase() + item.slice(1)}
-                    </button>
-                  ))}
-                </div>
-
                 <div className="filter-controls">
-                  <label className="filter-control">
+                  <div className="filter-control">
                     <span>Due date</span>
-                    <input
-                      type="date"
-                      value={dateFilter}
-                      onChange={(event) => setDateFilter(event.target.value)}
-                    />
+                    <div className="date-filter-wrap">
+                      <input
+                        type="date"
+                        aria-label="Filter by due date"
+                        value={dateFilter}
+                        onChange={(event) => setDateFilter(event.target.value)}
+                      />
+                      <button
+                        type="button"
+                        className={`today-chip ${dateFilter === todayISO ? "active" : ""}`}
+                        onClick={() =>
+                          setDateFilter(dateFilter === todayISO ? "" : todayISO)
+                        }
+                      >
+                        Today
+                      </button>
+                    </div>
+                  </div>
+
+                  <label className="filter-control">
+                    <span>Time due</span>
+                    <select
+                      value={timeFilter}
+                      onChange={(event) => setTimeFilter(event.target.value)}
+                    >
+                      <option value="all">Any time</option>
+                      <option value="morning">Morning (before 12 PM)</option>
+                      <option value="afternoon">Afternoon (12 – 5 PM)</option>
+                      <option value="evening">Evening (after 5 PM)</option>
+                      <option value="none">No time set</option>
+                    </select>
                   </label>
 
                   <label className="filter-control">
@@ -876,18 +1001,16 @@ export default function TaskBoard() {
                     >
                       <option value="newest">Newest first</option>
                       <option value="oldest">Oldest first</option>
-                      <option value="dueDate">Due date</option>
+                      <option value="dueDate">Due date and time</option>
                       <option value="priority">Priority</option>
                     </select>
                   </label>
 
-                  {(dateFilter || priorityFilter !== "all") && (
+                  {hasActiveFilters && (
                     <button
+                      type="button"
                       className="clear-filters-button"
-                      onClick={() => {
-                        setDateFilter("");
-                        setPriorityFilter("all");
-                      }}
+                      onClick={clearFilters}
                     >
                       Clear filters
                     </button>
@@ -895,10 +1018,16 @@ export default function TaskBoard() {
                 </div>
               </div>
 
+              {notice && (
+                <p className="member-hint" role="status">
+                  {notice}
+                </p>
+              )}
+
               {visibleTasks.length === 0 ? (
                 <div className="empty-state">
                   <Icon name="list" size={32} />
-                  <h3>No tasks found</h3>
+                  <h3>No pending tasks found</h3>
                   <p>
                     Try changing your filters or create a new task.
                   </p>
@@ -906,28 +1035,16 @@ export default function TaskBoard() {
               ) : (
                 <div className="task-list">
                   {visibleTasks.map((task) => {
-                    const overdue =
-                      !task.completed &&
-                      task.dueDate &&
-                      todayISO &&
-                      task.dueDate < todayISO;
+                    const overdue = isOverdue(task);
 
                     return (
-                      <article
-                        className={`task-item ${task.completed ? "completed-task" : ""}`}
-                        key={task.id}
-                      >
+                      <article className="task-item" key={task.id}>
                         <button
-                          className={`task-check ${task.completed ? "checked" : ""}`}
+                          className="task-check"
                           onClick={() => toggleTask(task.id)}
-                          aria-label={
-                            task.completed
-                              ? "Mark task as pending"
-                              : "Mark task as completed"
-                          }
-                        >
-                          {task.completed && <Icon name="check" size={15} />}
-                        </button>
+                          aria-label="Mark task as completed"
+                          title="Mark task as completed"
+                        />
 
                         <div className="task-copy">
                           <h3>{task.title}</h3>
@@ -943,6 +1060,13 @@ export default function TaskBoard() {
                               {formatDate(task.dueDate)}
                             </span>
 
+                            {task.dueTime && (
+                              <span className="task-due-date">
+                                <Icon name="clock" size={13} />
+                                {formatTime(task.dueTime)}
+                              </span>
+                            )}
+
                             <span>
                               Added {formatCreatedDate(task.createdAt)}
                             </span>
@@ -950,42 +1074,27 @@ export default function TaskBoard() {
                             {overdue && (
                               <span className="overdue-text">Overdue</span>
                             )}
-
-                            {task.completed && (
-                              <span className="completed-label">Completed</span>
-                            )}
                           </div>
                         </div>
 
                         <div className="task-actions">
-                          {!task.completed && (
-                            <>
-                              <button
-                                className="edit-button"
-                                onClick={() => startEditing(task)}
-                                aria-label="Edit task"
-                                title="Edit task"
-                              >
-                                <Icon name="edit" size={16} />
-                              </button>
+                          <button
+                            className="edit-button"
+                            onClick={() => startEditing(task)}
+                            aria-label="Edit task"
+                            title="Edit task"
+                          >
+                            <Icon name="edit" size={16} />
+                          </button>
 
-                              <button
-                                className="delete-button"
-                                onClick={() => deleteTask(task.id)}
-                                aria-label="Delete task"
-                                title="Move to deleted tasks"
-                              >
-                                <Icon name="trash" size={16} />
-                              </button>
-                            </>
-                          )}
-
-                          {task.completed && (
-                            <span className="protected-label">
-                              <Icon name="shield" size={14} />
-                              Protected
-                            </span>
-                          )}
+                          <button
+                            className="delete-button"
+                            onClick={() => deleteTask(task.id)}
+                            aria-label="Delete task"
+                            title="Delete task"
+                          >
+                            <Icon name="trash" size={16} />
+                          </button>
                         </div>
                       </article>
                     );
@@ -1000,6 +1109,115 @@ export default function TaskBoard() {
           © {currentYear} Bright Edge Technologies. All rights reserved.
         </footer>
       </section>
+
+      {/* Task modal: sits above the page so the layout never shifts. */}
+      {showForm && (
+        <div
+          className="modal-overlay"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) resetForm();
+          }}
+        >
+          <section
+            className="modal-card"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="task-modal-title"
+          >
+            <div className="section-heading">
+              <div>
+                <h2 id="task-modal-title">
+                  {editingId ? "Edit Task" : "Create a New Task"}
+                </h2>
+                <p>
+                  {editingId
+                    ? "Update the details of this task."
+                    : "Add a task to your team's workspace."}
+                </p>
+              </div>
+              <button
+                type="button"
+                className="close-form-button"
+                onClick={resetForm}
+                aria-label="Close task form"
+              >
+                ×
+              </button>
+            </div>
+
+            <form onSubmit={handleTaskSubmit} className="task-form">
+              <label htmlFor="task-title">Task title</label>
+              <input
+                id="task-title"
+                type="text"
+                placeholder="What needs to be done?"
+                value={title}
+                onChange={(event) => setTitle(event.target.value)}
+                autoFocus
+                required
+              />
+
+              <label htmlFor="task-description">Description</label>
+              <textarea
+                id="task-description"
+                placeholder="Add more details about this task..."
+                value={description}
+                onChange={(event) => setDescription(event.target.value)}
+                rows={3}
+              />
+
+              <div className="form-fields-row">
+                <div>
+                  <label htmlFor="task-priority">Priority</label>
+                  <select
+                    id="task-priority"
+                    value={priority}
+                    onChange={(event) => setPriority(event.target.value)}
+                  >
+                    <option value="high">High</option>
+                    <option value="medium">Medium</option>
+                    <option value="low">Low</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label htmlFor="task-due-date">Due date</label>
+                  <input
+                    id="task-due-date"
+                    type="date"
+                    value={dueDate}
+                    onChange={(event) => setDueDate(event.target.value)}
+                  />
+                </div>
+
+                <div>
+                  <label htmlFor="task-due-time">Time due</label>
+                  <input
+                    id="task-due-time"
+                    type="time"
+                    value={dueTime}
+                    onChange={(event) => setDueTime(event.target.value)}
+                  />
+                </div>
+              </div>
+
+              <div className="form-actions">
+                <button
+                  type="button"
+                  className="secondary-button"
+                  onClick={resetForm}
+                >
+                  Cancel
+                </button>
+                <button type="submit" className="primary-button">
+                  <Icon name="check" size={16} />
+                  {editingId ? "Save Changes" : "Create Task"}
+                </button>
+              </div>
+            </form>
+          </section>
+        </div>
+      )}
     </main>
   );
 }

@@ -1,4 +1,3 @@
-
 @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap');
 
 /* =========================================
@@ -12,6 +11,7 @@
   --paper: #f7f8fa;
   --purple: #6857df;
   --navy: #151b2d;
+  --sidebar-width: 252px;
 }
 
 * {
@@ -25,6 +25,7 @@ body {
   font-family: 'DM Sans', sans-serif;
   color: var(--ink);
   background: var(--paper);
+  -webkit-text-size-adjust: 100%;
 }
 
 button,
@@ -43,12 +44,18 @@ button:disabled {
   cursor: not-allowed;
 }
 
+:focus-visible {
+  outline: 2px solid #8a7bff;
+  outline-offset: 2px;
+}
+
 /* =========================================
    AUTHENTICATION AND LANDING PAGE
 ========================================= */
 
 .auth-page {
   min-height: 100vh;
+  min-height: 100dvh;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -82,6 +89,7 @@ button:disabled {
 .brand-mark {
   width: 46px;
   height: 46px;
+  flex-shrink: 0;
   display: grid;
   place-items: center;
   border-radius: 12px;
@@ -121,7 +129,7 @@ button:disabled {
 .auth-description {
   margin: 0 0 26px;
   color: #778397;
-  font-size: 13px;
+  font-size: 14px;
   line-height: 1.7;
 }
 
@@ -160,24 +168,27 @@ button:disabled {
 
 .role-copy {
   flex: 1;
+  min-width: 0;
   display: flex;
   flex-direction: column;
   gap: 5px;
 }
 
 .role-copy strong {
-  font-size: 14px;
+  font-size: 15px;
 }
 
 .role-copy small {
   color: #8490a2;
-  font-size: 11px;
+  font-size: 12px;
+  line-height: 1.5;
 }
 
 .auth-footer {
   margin-top: 28px;
   color: #929daf;
-  font-size: 11px;
+  font-size: 12px;
+  text-align: center;
 }
 
 .login-card {
@@ -188,12 +199,12 @@ button:disabled {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  padding: 0;
-  margin-bottom: 25px;
+  padding: 4px 0;
+  margin-bottom: 21px;
   border: 0;
   background: none;
   color: #738097;
-  font-size: 12px;
+  font-size: 13px;
   cursor: pointer;
 }
 
@@ -210,7 +221,7 @@ button:disabled {
 .auth-form label {
   margin-top: 7px;
   color: #35445c;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 650;
 }
 
@@ -222,7 +233,7 @@ button:disabled {
   outline: none;
   background: white;
   color: #263650;
-  font-size: 13px;
+  font-size: 14px;
 }
 
 .auth-form input:focus {
@@ -230,10 +241,41 @@ button:disabled {
   box-shadow: 0 0 0 3px rgba(104, 87, 223, 0.09);
 }
 
+/* Show / hide password */
+
+.password-field {
+  position: relative;
+}
+
+.password-field input {
+  padding-right: 48px;
+}
+
+.password-toggle {
+  position: absolute;
+  top: 50%;
+  right: 6px;
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  transform: translateY(-50%);
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: #7b8798;
+  transition: 0.2s;
+}
+
+.password-toggle:hover {
+  background: #f1efff;
+  color: #6857df;
+}
+
 .login-error {
   margin: 5px 0;
   color: #d13b46;
-  font-size: 12px;
+  font-size: 13px;
 }
 
 .login-submit {
@@ -249,7 +291,7 @@ button:disabled {
   border-radius: 9px;
   background: #f6f8ff;
   color: #51627e;
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .demo-credentials strong {
@@ -265,7 +307,7 @@ button:disabled {
 .member-hint {
   margin: 18px 0 0;
   color: #7b8798;
-  font-size: 11px;
+  font-size: 12px;
   text-align: center;
 }
 
@@ -275,12 +317,13 @@ button:disabled {
 
 .dashboard-shell {
   min-height: 100vh;
+  min-height: 100dvh;
   display: flex;
   background: var(--paper);
 }
 
 .sidebar {
-  width: 252px;
+  width: var(--sidebar-width);
   flex-shrink: 0;
   background: var(--navy);
   color: #fff;
@@ -288,7 +331,11 @@ button:disabled {
   display: flex;
   flex-direction: column;
   min-height: 100vh;
-  position: relative;
+  min-height: 100dvh;
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  height: 100dvh;
   overflow: hidden;
 }
 
@@ -316,7 +363,6 @@ button:disabled {
 .sidebar-brand .brand-mark {
   width: 39px;
   height: 39px;
-  flex-shrink: 0;
 }
 
 .sidebar-brand strong,
@@ -345,6 +391,13 @@ button:disabled {
   letter-spacing: 1.7px;
 }
 
+.sidebar-nav {
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  z-index: 1;
+}
+
 .sidebar-link {
   width: 100%;
   min-height: 43px;
@@ -357,12 +410,16 @@ button:disabled {
   border-radius: 9px;
   background: transparent;
   color: #aeb6c7;
-  font-size: 12px;
+  font-size: 13px;
   text-align: left;
   cursor: pointer;
   transition: 0.2s;
   position: relative;
   z-index: 1;
+}
+
+.sidebar-link svg {
+  flex-shrink: 0;
 }
 
 .sidebar-link:hover,
@@ -424,8 +481,9 @@ button:disabled {
 .user-details strong {
   overflow: hidden;
   color: white;
-  font-size: 11px;
+  font-size: 12px;
   text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .user-details small {
@@ -434,6 +492,7 @@ button:disabled {
 }
 
 .logout-link {
+  margin-bottom: 0;
   color: #d1a0a4;
 }
 
@@ -465,20 +524,20 @@ button:disabled {
 .dashboard-date {
   margin: 0;
   color: #969eaa;
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .dashboard-header h1 {
   margin: 12px 0 6px;
   color: #202a3a;
-  font: 800 clamp(29px, 3vw, 39px) Manrope;
-  letter-spacing: -1.7px;
+  font: 800 clamp(26px, 3vw, 39px) Manrope;
+  letter-spacing: -1.4px;
 }
 
 .dashboard-subtitle {
   margin: 0;
   color: #929ba7;
-  font-size: 12px;
+  font-size: 13px;
 }
 
 .header-actions {
@@ -491,7 +550,7 @@ button:disabled {
 .role-badge {
   padding: 7px 10px;
   border-radius: 20px;
-  font-size: 9px;
+  font-size: 10px;
   font-weight: 800;
   letter-spacing: 0.7px;
 }
@@ -512,14 +571,14 @@ button:disabled {
 
 .primary-button,
 .secondary-button {
-  min-height: 39px;
+  min-height: 42px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
-  padding: 10px 15px;
+  padding: 10px 16px;
   border-radius: 9px;
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 700;
   cursor: pointer;
   transition: 0.2s;
@@ -575,7 +634,7 @@ button:disabled {
 
 .summary-label {
   color: #8b95a2;
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 600;
 }
 
@@ -583,13 +642,13 @@ button:disabled {
   display: block;
   margin: 9px 0 1px;
   color: #182230;
-  font: 800 27px Manrope;
+  font: 800 28px Manrope;
   letter-spacing: -1px;
 }
 
 .summary-note {
   color: #a0a8b3;
-  font-size: 9px;
+  font-size: 11px;
 }
 
 /* =========================================
@@ -614,13 +673,13 @@ button:disabled {
 .progress-heading h2 {
   margin: 0 0 4px;
   color: #354052;
-  font: 700 14px Manrope;
+  font: 700 15px Manrope;
 }
 
 .progress-heading p {
   margin: 0;
   color: #9aa3af;
-  font-size: 10px;
+  font-size: 11px;
 }
 
 .progress-heading strong {
@@ -629,7 +688,7 @@ button:disabled {
 }
 
 .progress-track {
-  height: 5px;
+  height: 6px;
   overflow: hidden;
   border-radius: 10px;
   background: #edf0f4;
@@ -643,92 +702,120 @@ button:disabled {
 }
 
 /* =========================================
-   TASK FORM
+   TASK MODAL
+   Fixed overlay: the sidebar and page
+   behind it never move or reflow.
 ========================================= */
 
-.task-form-card {
-  padding: 22px 24px;
-  margin: 0 0 30px;
-  border: 1px solid #e9e6ff;
-  border-radius: 13px;
-  background: #fff;
-  box-shadow: 0 10px 28px #392b9d0b;
-}
-
-/* Overrides the original .task-form container styling.
-   The actual form is nested inside .task-form-card. */
-
-.task-form-card .task-form {
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
   display: flex;
-  flex-direction: column;
-  gap: 9px;
-  padding: 0;
-  margin: 0;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  box-shadow: none;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  overflow-y: auto;
+  background: rgba(21, 27, 45, 0.55);
+  backdrop-filter: blur(3px);
+  -webkit-backdrop-filter: blur(3px);
+  animation: overlay-in 0.18s ease-out;
 }
 
-.task-form-card .section-heading {
+.modal-card {
+  width: 100%;
+  max-width: 580px;
+  max-height: calc(100vh - 40px);
+  max-height: calc(100dvh - 40px);
+  overflow-y: auto;
+  padding: 26px 28px 24px;
+  border: 1px solid #e9e6ff;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 24px 60px rgba(21, 27, 45, 0.3);
+  animation: modal-in 0.2s ease-out;
+}
+
+@keyframes overlay-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes modal-in {
+  from { opacity: 0; transform: translateY(14px) scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes sheet-in {
+  from { transform: translateY(100%); }
+  to { transform: none; }
+}
+
+.modal-card .section-heading {
   margin-bottom: 19px;
 }
 
-.task-form-card .section-heading h2 {
-  margin: 5px 0 0;
+.modal-card .section-heading h2 {
+  margin: 0;
   color: #273244;
-  font: 700 18px Manrope;
+  font: 800 20px Manrope;
 }
 
-.task-form-card .section-heading p {
+.modal-card .section-heading p {
   margin: 5px 0 0;
   color: #929ba7;
-  font-size: 11px;
+  font-size: 12px;
 }
 
-.task-form-card .task-form label {
+.task-form {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.task-form label {
   display: block;
   margin: 7px 0 0;
   color: #35445c;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 650;
 }
 
-.task-form-card .task-form input,
-.task-form-card .task-form textarea,
-.task-form-card .task-form select {
+.task-form input,
+.task-form textarea,
+.task-form select {
   width: 100%;
-  min-height: 40px;
+  min-height: 42px;
   padding: 11px 12px;
   border: 1px solid #e5e9ef;
   border-radius: 8px;
   outline: none;
   background: #fcfcfd;
   color: #273244;
-  font-size: 12px;
+  font-size: 14px;
 }
 
-.task-form-card .task-form textarea {
-  min-height: 85px;
+.task-form textarea {
+  min-height: 90px;
   resize: vertical;
 }
 
-.task-form-card .task-form input:focus,
-.task-form-card .task-form textarea:focus,
-.task-form-card .task-form select:focus {
+.task-form input:focus,
+.task-form textarea:focus,
+.task-form select:focus {
   border-color: #9c91ef;
   box-shadow: 0 0 0 3px #7667dc16;
 }
 
-.task-form-card .task-form input::placeholder,
-.task-form-card .task-form textarea::placeholder {
+.task-form input::placeholder,
+.task-form textarea::placeholder {
   color: #b4bbc5;
 }
 
 .form-fields-row {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 16px;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 14px;
   margin-top: 7px;
 }
 
@@ -736,6 +823,7 @@ button:disabled {
   display: flex;
   flex-direction: column;
   gap: 9px;
+  min-width: 0;
 }
 
 .form-actions {
@@ -747,13 +835,15 @@ button:disabled {
 }
 
 .close-form-button {
-  width: 30px;
-  height: 30px;
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
   border: 0;
-  border-radius: 7px;
+  border-radius: 8px;
   background: #f1f3f7;
   color: #65738a;
   font-size: 22px;
+  line-height: 1;
   cursor: pointer;
 }
 
@@ -776,13 +866,13 @@ button:disabled {
 
 .section-heading {
   display: flex;
-  align-items: flex-end;
+  align-items: flex-start;
   justify-content: space-between;
   gap: 15px;
 }
 
 .section-heading h2 {
-  margin: 7px 0 0;
+  margin: 0;
   color: #273244;
   font: 800 21px Manrope;
   letter-spacing: -0.6px;
@@ -791,7 +881,8 @@ button:disabled {
 .section-heading p {
   margin: 5px 0 0;
   color: #929ba7;
-  font-size: 11px;
+  font-size: 12px;
+  line-height: 1.5;
 }
 
 .task-total,
@@ -799,8 +890,8 @@ button:disabled {
   padding: 6px 10px;
   border-radius: 20px;
   background: #f1efff;
-  color: #8b7ee9;
-  font-size: 10px;
+  color: #7a6de0;
+  font-size: 11px;
   font-weight: 600;
   white-space: nowrap;
 }
@@ -815,7 +906,7 @@ button:disabled {
   align-items: stretch;
   gap: 17px;
   padding: 17px 0;
-  margin-top: 22px;
+  margin-top: 18px;
   border-bottom: 1px solid #edf0f4;
 }
 
@@ -831,7 +922,7 @@ button:disabled {
   border: 0;
   background: transparent;
   color: #969eaa;
-  font-size: 10px;
+  font-size: 12px;
   cursor: pointer;
 }
 
@@ -852,35 +943,36 @@ button:disabled {
 }
 
 .filter-controls {
-  display: flex;
-  align-items: flex-end;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  align-items: end;
   gap: 12px;
 }
 
 .filter-control {
-  min-width: 145px;
+  min-width: 0;
   display: flex;
   flex-direction: column;
   gap: 6px;
 }
 
-.filter-control span {
+.filter-control > span {
   color: #7b8798;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 650;
 }
 
 .filter-control input,
 .filter-control select {
-  min-height: 37px;
+  width: 100%;
+  min-height: 40px;
   padding: 8px 10px;
   border: 1px solid #e0e5ed;
   border-radius: 7px;
   outline: none;
   background: white;
   color: #40506a;
-  font-size: 11px;
+  font-size: 13px;
 }
 
 .filter-control input:focus,
@@ -889,14 +981,47 @@ button:disabled {
   box-shadow: 0 0 0 3px rgba(104, 87, 223, 0.08);
 }
 
+.date-filter-wrap {
+  display: flex;
+  gap: 6px;
+}
+
+.date-filter-wrap input {
+  flex: 1;
+  min-width: 0;
+}
+
+.today-chip {
+  min-height: 40px;
+  padding: 0 12px;
+  border: 1px solid #e0e5ed;
+  border-radius: 7px;
+  background: white;
+  color: #66758b;
+  font-size: 12px;
+  font-weight: 650;
+  transition: 0.2s;
+}
+
+.today-chip:hover {
+  border-color: #6857df;
+  color: #6857df;
+}
+
+.today-chip.active {
+  border-color: #6857df;
+  background: #f1efff;
+  color: #6857df;
+}
+
 .clear-filters-button {
-  min-height: 37px;
+  min-height: 40px;
   padding: 8px 12px;
   border: 1px solid #e0e5ed;
   border-radius: 7px;
   background: white;
   color: #66758b;
-  font-size: 11px;
+  font-size: 12px;
   cursor: pointer;
 }
 
@@ -933,14 +1058,15 @@ button:disabled {
 .task-copy h3 {
   margin: 0 0 5px;
   color: #354052;
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 600;
+  overflow-wrap: anywhere;
 }
 
 .task-copy p {
   margin: 0 0 9px;
   color: #929ba7;
-  font-size: 10px;
+  font-size: 12px;
   line-height: 1.6;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
@@ -950,18 +1076,19 @@ button:disabled {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 10px 12px;
+  gap: 8px 12px;
   color: #a6aeb9;
-  font-size: 9px;
+  font-size: 11px;
 }
 
 .task-check {
-  width: 19px;
-  height: 19px;
+  width: 22px;
+  height: 22px;
   flex-shrink: 0;
   display: grid;
   place-items: center;
-  margin-top: 1px;
+  margin-top: 0;
+  padding: 0;
   border: 1.5px solid #d7dce4;
   border-radius: 6px;
   background: white;
@@ -969,7 +1096,7 @@ button:disabled {
   transition: 0.2s;
 }
 
-.task-check:hover {
+.task-check:hover:not(:disabled) {
   border-color: #7c6ee1;
 }
 
@@ -977,6 +1104,12 @@ button:disabled {
   border-color: #5dba91;
   background: #5dba91;
   color: white;
+}
+
+/* Completed + member = cannot be unchecked */
+.task-check.locked:disabled {
+  opacity: 1;
+  cursor: not-allowed;
 }
 
 .completed-task {
@@ -995,9 +1128,9 @@ button:disabled {
 .priority-pill {
   display: inline-flex;
   align-items: center;
-  padding: 5px 8px;
+  padding: 5px 9px;
   border-radius: 20px;
-  font-size: 9px;
+  font-size: 10px;
   font-weight: 750;
   text-transform: capitalize;
 }
@@ -1028,13 +1161,13 @@ button:disabled {
   border-radius: 5px;
   background: #fff0ee;
   color: #d34b40;
-  font-size: 9px;
+  font-size: 10px;
   font-weight: 750;
 }
 
 .completed-label {
   color: #27835a;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
 }
 
@@ -1043,7 +1176,7 @@ button:disabled {
   align-items: center;
   gap: 5px;
   color: #31845a;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 650;
 }
 
@@ -1060,16 +1193,15 @@ button:disabled {
 
 .edit-button,
 .delete-button {
-  width: 33px;
-  height: 33px;
+  width: 36px;
+  height: 36px;
   display: grid;
   place-items: center;
   border: 1px solid #e7ebf2;
-  border-radius: 7px;
+  border-radius: 8px;
   background: white;
   color: #75839a;
   cursor: pointer;
-  opacity: 1;
   transition: 0.2s;
 }
 
@@ -1107,12 +1239,13 @@ button:disabled {
   align-items: center;
   justify-content: center;
   gap: 7px;
+  min-height: 38px;
   padding: 9px 13px;
   border: 1px solid #c9d7f8;
-  border-radius: 7px;
+  border-radius: 8px;
   background: #f3f6ff;
   color: #6857df;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   cursor: pointer;
   transition: 0.2s;
@@ -1134,6 +1267,7 @@ button:disabled {
   align-items: center;
   justify-content: center;
   padding: 35px 20px;
+  margin-bottom: 17px;
   border: 1px dashed #dce2eb;
   border-radius: 12px;
   background: white;
@@ -1144,12 +1278,12 @@ button:disabled {
 .empty-state h3 {
   margin: 13px 0 5px;
   color: #40506a;
-  font: 700 14px Manrope;
+  font: 700 15px Manrope;
 }
 
 .empty-state p {
   margin: 0;
-  font-size: 11px;
+  font-size: 12px;
 }
 
 /* =========================================
@@ -1160,7 +1294,7 @@ button:disabled {
   margin-top: 35px;
   padding: 20px 2px 0;
   color: #a5adb8;
-  font-size: 9px;
+  font-size: 11px;
   text-align: center;
 }
 
@@ -1169,16 +1303,31 @@ button:disabled {
   display: grid;
   place-items: center;
   color: #66758b;
-  font-size: 13px;
+  font-size: 14px;
 }
 
 /* =========================================
-   RESPONSIVE DESIGN
+   REDUCED MOTION
 ========================================= */
 
-@media (max-width: 1000px) {
-  .sidebar {
-    width: 215px;
+@media (prefers-reduced-motion: reduce) {
+  .modal-overlay,
+  .modal-card {
+    animation: none;
+  }
+
+  * {
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* =========================================
+   RESPONSIVE: LARGE TABLET / SMALL LAPTOP
+========================================= */
+
+@media (max-width: 1100px) {
+  :root {
+    --sidebar-width: 220px;
   }
 
   .dashboard-main {
@@ -1191,50 +1340,126 @@ button:disabled {
   }
 }
 
-@media (max-width: 700px) {
+/* =========================================
+   RESPONSIVE: TABLET AND PHONE
+   The sidebar becomes a sticky top bar so
+   every link (including Log Out) stays
+   reachable on small screens.
+========================================= */
+
+@media (max-width: 860px) {
+  .dashboard-shell {
+    flex-direction: column;
+  }
+
   .sidebar {
-    width: 65px;
-    padding: 24px 10px;
+    width: 100%;
+    height: auto;
+    min-height: 0;
+    flex-direction: row;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 16px;
+    position: sticky;
+    top: 0;
+    z-index: 40;
+  }
+
+  .sidebar:after,
+  .sidebar-section-label,
+  .user-details {
+    display: none;
   }
 
   .sidebar-brand {
-    justify-content: center;
-    padding: 0 2px 43px;
+    padding: 0;
+    margin-right: 6px;
   }
 
-  .sidebar-brand > div:last-child,
-  .sidebar-section-label,
-  .sidebar-link:not(.active),
-  .sidebar-count,
+  .sidebar-brand .brand-mark {
+    width: 36px;
+    height: 36px;
+    font-size: 14px;
+  }
+
+  .sidebar-nav {
+    flex-direction: row;
+    gap: 4px;
+  }
+
+  .sidebar-link {
+    width: auto;
+    min-height: 40px;
+    margin-bottom: 0;
+    padding: 0 12px;
+  }
+
+  .sidebar-link.active {
+    box-shadow: inset 0 -3px #9185ff;
+  }
+
   .sidebar-bottom {
+    margin: 0 0 0 auto;
+    padding: 0;
+    border-top: 0;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .sidebar-user {
+    padding: 0;
+  }
+
+  .dashboard-main {
+    padding: 28px 20px 20px;
+  }
+}
+
+/* =========================================
+   RESPONSIVE: PHONE
+========================================= */
+
+@media (max-width: 640px) {
+  /* Icon-only navigation */
+  .sidebar {
+    padding: 8px 12px;
+  }
+
+  .sidebar-brand-text,
+  .link-label {
     display: none;
   }
 
   .sidebar-link {
-    justify-content: center;
+    width: 42px;
     padding: 0;
+    justify-content: center;
   }
 
-  .sidebar-link.active {
-    font-size: 0;
-  }
-
-  .sidebar-link.active svg {
-    flex-shrink: 0;
+  .sidebar-count {
+    position: absolute;
+    top: 2px;
+    right: 0;
+    min-width: 17px;
+    padding: 1px 5px;
+    margin: 0;
+    font-size: 9px;
   }
 
   .dashboard-main {
-    padding: 30px 17px 20px;
+    padding: 22px 14px 18px;
   }
 
   .dashboard-header {
-    align-items: flex-start;
+    align-items: stretch;
     flex-direction: column;
-    gap: 18px;
+    gap: 16px;
+    margin-bottom: 22px;
   }
 
   .dashboard-header h1 {
-    font-size: 28px;
+    margin-top: 8px;
   }
 
   .header-actions {
@@ -1244,103 +1469,144 @@ button:disabled {
 
   .summary-grid {
     gap: 9px;
-    margin-bottom: 27px;
+    margin-bottom: 20px;
   }
 
   .summary-card {
-    padding: 13px;
-    min-height: 119px;
+    min-height: 0;
+    padding: 14px;
   }
 
   .summary-card strong {
-    font-size: 23px;
+    font-size: 24px;
+  }
+
+  .progress-section {
+    padding: 16px;
+    margin-bottom: 20px;
   }
 
   .tasks-section,
   .restore-section {
-    padding: 19px 14px 5px;
-  }
-
-  .section-heading {
-    align-items: flex-start;
-    gap: 12px;
+    padding: 18px 14px 4px;
   }
 
   .section-heading h2 {
     font-size: 18px;
   }
 
-  .filter-row-expanded {
-    margin-top: 17px;
-  }
-
   .filter-tabs {
-    gap: 13px;
+    gap: 18px;
   }
 
-  .filter-tabs button {
-    font-size: 9px;
-  }
-
+  /* Filters: two per row, clear button spans the row */
   .filter-controls {
-    display: grid;
     grid-template-columns: 1fr 1fr;
+  }
+
+  .filter-controls > .filter-control:first-child,
+  .clear-filters-button {
+    grid-column: 1 / -1;
+  }
+
+  /* 16px inputs prevent the iOS zoom-on-focus jump */
+  .auth-form input,
+  .task-form input,
+  .task-form textarea,
+  .task-form select,
+  .filter-control input,
+  .filter-control select {
+    font-size: 16px;
+  }
+
+  .task-item {
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .task-copy {
+    flex: 1 1 calc(100% - 40px);
+  }
+
+  .task-actions {
+    width: 100%;
+    justify-content: flex-end;
+    padding-top: 10px;
+    border-top: 1px solid #f0f2f5;
+  }
+
+  .restore-button {
+    width: 100%;
+  }
+
+  .deleted-task {
+    padding-left: 11px;
+  }
+
+  /* Modal becomes a bottom sheet */
+  .modal-overlay {
+    align-items: flex-end;
+    padding: 0;
+  }
+
+  .modal-card {
+    max-width: none;
+    max-height: 92vh;
+    max-height: 92dvh;
+    padding: 22px 18px calc(20px + env(safe-area-inset-bottom, 0px));
+    border-radius: 18px 18px 0 0;
+    animation: sheet-in 0.25s ease-out;
+  }
+
+  .form-fields-row {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .form-fields-row > div:first-child {
+    grid-column: 1 / -1;
+  }
+
+  .form-actions {
+    flex-direction: column-reverse;
     align-items: stretch;
   }
 
-  .filter-control {
-    min-width: 0;
+  .form-actions .primary-button,
+  .form-actions .secondary-button {
+    width: 100%;
   }
 
-  .clear-filters-button {
-    align-self: end;
+  .auth-card {
+    padding: 28px 22px;
+  }
+
+  .dashboard-footer {
+    margin-top: 24px;
+  }
+}
+
+/* =========================================
+   RESPONSIVE: SMALL PHONES
+========================================= */
+
+@media (max-width: 380px) {
+  .auth-card {
+    padding: 24px 18px;
+  }
+
+  .summary-card strong {
+    font-size: 22px;
+  }
+
+  .filter-controls {
+    grid-template-columns: 1fr;
   }
 
   .form-fields-row {
     grid-template-columns: 1fr;
   }
 
-  .task-item {
-    align-items: flex-start;
-    flex-wrap: wrap;
-  }
-
-  .task-copy {
-    min-width: 0;
-    flex: 1;
-  }
-
-  .task-actions {
-    margin-left: auto;
-  }
-
-  .dashboard-footer {
-    font-size: 8px;
-  }
-}
-
-@media (max-width: 390px) {
-  .auth-card {
-    padding: 25px 20px;
-  }
-
-  .summary-grid {
-    grid-template-columns: 1fr 1fr;
-  }
-
-  .dashboard-header h1 {
-    font-size: 25px;
-  }
-
-  .filter-tabs {
-    gap: 9px;
-  }
-
-  .filter-tabs button {
-    font-size: 8px;
-  }
-
-  .task-meta {
-    gap: 8px;
+  .role-badge {
+    font-size: 9px;
   }
 }
